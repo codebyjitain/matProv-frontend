@@ -4,12 +4,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { fetchExploreSubjects } from "../../features/explore/exploreSlice";
 import { BookOpen, ArrowLeft, ChevronRight } from "lucide-react";
 import { scrollToTop } from "../../services/scroll";
-import {
-  semColors,
-  LoadingGrid,
-  EmptyState,
-  PageHeader,
-} from "./ExploreUtils";
+import { semColors, LoadingGrid, EmptyState, PageHeader } from "./ExploreUtils";
 
 export default function Subjects() {
   const dispatch = useDispatch();
@@ -41,6 +36,7 @@ export default function Subjects() {
         branchName,
         branchCode,
         subjectName: subject.name,
+        subjectId: subject._id, // ← ye missing tha
       },
     });
   };
@@ -49,7 +45,9 @@ export default function Subjects() {
     <div className="min-h-screen bg-gray-50">
       <PageHeader
         breadcrumbSteps={["Branches", branchName]}
-        onBreadcrumbClick={(i) => { if (i === 0) navigate("/explore"); }}
+        onBreadcrumbClick={(i) => {
+          if (i === 0) navigate("/explore");
+        }}
         title={branchName}
         subtitle={`${branchCode} — semester wise subjects`}
       />
@@ -79,7 +77,9 @@ export default function Subjects() {
               .map((sem) => (
                 <div key={sem}>
                   <div className="flex items-center gap-3 mb-4">
-                    <span className={`text-xs font-bold px-3 py-1.5 rounded-full border ${semColors[sem]}`}>
+                    <span
+                      className={`text-xs font-bold px-3 py-1.5 rounded-full border ${semColors[sem]}`}
+                    >
                       Semester {sem}
                     </span>
                     <div className="flex-1 h-px bg-gray-200" />
@@ -104,7 +104,9 @@ export default function Subjects() {
                           </h3>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${semColors[subject.semester]}`}>
+                          <span
+                            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${semColors[subject.semester]}`}
+                          >
                             Sem {subject.semester}
                           </span>
                           <span className="text-[11px] text-gray-300 group-hover:text-[#c9a84c] transition-colors font-medium flex items-center gap-0.5">

@@ -23,7 +23,11 @@ export default function Explore() {
   const handleBranchSelect = (branch) => {
     scrollToTop();
     navigate(`/explore/${branch._id}`, {
-      state: { branchName: branch.name, branchCode: branch.code },
+      state: {
+        branchName: branch.name,
+        branchCode: branch.code,
+        branchId: branch._id, // ← ye bhi add karo
+      },
     });
   };
 
