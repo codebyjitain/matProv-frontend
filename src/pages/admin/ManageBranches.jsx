@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import { fetchBranches, addBranch, deleteBranch } from '../../features/branch/branchSlice'
-import { GitBranch, Plus, Trash2, X, Loader2, AlertCircle } from 'lucide-react'
+import { fetchBranches, addBranch, updateBranch, deleteBranch } from '../../features/branch/branchSlice'
+import { GitBranch, Plus, Trash2, X, Loader2, AlertCircle, Pencil, ArrowLeft } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { scrollToTop } from '../../services/scroll'
+
+const defaultForm = { name: '', code: '' }
 
 const ManageBranches = () => {
   const dispatch = useDispatch()
   const { branches, loading } = useSelector(state => state.branch)
+  const navigate = useNavigate();
+
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ name: '', code: '' })
+  const [form, setForm] = useState(defaultForm)
+  const [editingId, setEditingId] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [deleteId, setDeleteId] = useState(null)
 
@@ -15,12 +22,35 @@ const ManageBranches = () => {
     dispatch(fetchBranches())
   }, [])
 
+  const openAddForm = () => {
+    setEditingId(null)
+    setForm(defaultForm)
+    setShowForm(true)
+  }
+
+  const openEditForm = (branch) => {
+    setEditingId(branch._id)
+    setForm({ name: branch.name, code: branch.code })
+    setShowForm(true)
+  }
+
+  const closeForm = () => {
+    setShowForm(false)
+    setEditingId(null)
+    setForm(defaultForm)
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
-    await dispatch(addBranch(form))
-    setForm({ name: '', code: '' })
-    setShowForm(false)
+
+    if (editingId) {
+      await dispatch(updateBranch({ id: editingId, data: form }))
+    } else {
+      await dispatch(addBranch(form))
+    }
+
+    closeForm()
     setSubmitting(false)
   }
 
@@ -41,18 +71,26 @@ const ManageBranches = () => {
               <GitBranch size={20} className="text-[#c9a84c]" />
               <h1 className="text-xl font-bold text-white">Manage Branches</h1>
             </div>
-            <p className="text-white/40 text-sm ml-8">
-              Add or remove college branches
-            </p>
+            <p className="text-white/40 text-sm ml-8">Add, edit or remove college branches</p>
           </div>
           <button
-            onClick={() => setShowForm(true)}
+            onClick={openAddForm}
             className="flex items-center gap-2 bg-[#c9a84c] text-[#0d0d0d] px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-[#f0d080] transition-colors"
           >
             <Plus size={16} />
             Add Branch
           </button>
         </div>
+      </div>
+      
+      <div className="px-5 md:px-10 lg:px-16 pt-6">
+        <button onClick={()=> {
+          navigate('/admin')
+          scrollToTop()
+        }} className="flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors mb-2">
+          <ArrowLeft size={15} />
+          Back
+        </button>
       </div>
 
       <div className="px-8 py-8 max-w-4xl">
@@ -110,34 +148,48 @@ const ManageBranches = () => {
                     </div>
                   </div>
                 </div>
-                <button
-                  onClick={() => handleDelete(branch._id)}
-                  disabled={deleteId === branch._id}
-                  className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-300 hover:bg-red-50 hover:text-red-500 transition-all disabled:opacity-50"
-                >
-                  {deleteId === branch._id
-                    ? <Loader2 size={15} className="animate-spin" />
-                    : <Trash2 size={15} />
-                  }
-                </button>
+
+                {/* Actions */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => openEditForm(branch)}
+                    className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-300 hover:bg-blue-50 hover:text-blue-500 transition-all"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(branch._id)}
+                    disabled={deleteId === branch._id}
+                    className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-300 hover:bg-red-50 hover:text-red-500 transition-all disabled:opacity-50"
+                  >
+                    {deleteId === branch._id
+                      ? <Loader2 size={15} className="animate-spin" />
+                      : <Trash2 size={15} />
+                    }
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* Modal */}
+      {/* Modal — Add & Edit dono ke liye */}
       {showForm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center px-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-7">
 
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-lg font-bold text-gray-900">Add New Branch</h2>
-                <p className="text-gray-400 text-sm mt-0.5">Nayi branch add karo platform pe</p>
+                <h2 className="text-lg font-bold text-gray-900">
+                  {editingId ? 'Edit Branch' : 'Add New Branch'}
+                </h2>
+                <p className="text-gray-400 text-sm mt-0.5">
+                  {editingId ? 'Branch ki details update karo' : 'Nayi branch add karo platform pe'}
+                </p>
               </div>
               <button
-                onClick={() => { setShowForm(false); setForm({ name: '', code: '' }) }}
+                onClick={closeForm}
                 className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 hover:bg-gray-200 transition-colors"
               >
                 <X size={15} />
@@ -180,7 +232,7 @@ const ManageBranches = () => {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => { setShowForm(false); setForm({ name: '', code: '' }) }}
+                  onClick={closeForm}
                   className="flex-1 border border-gray-200 text-gray-500 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
                 >
                   Cancel
@@ -191,7 +243,9 @@ const ManageBranches = () => {
                   className="flex-1 bg-[#c9a84c] text-[#0d0d0d] py-2.5 rounded-xl text-sm font-semibold hover:bg-[#f0d080] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {submitting
-                    ? <><Loader2 size={14} className="animate-spin" /> Adding...</>
+                    ? <><Loader2 size={14} className="animate-spin" /> {editingId ? 'Updating...' : 'Adding...'}</>
+                    : editingId
+                    ? <><Pencil size={14} /> Update Branch</>
                     : <><Plus size={14} /> Add Branch</>
                   }
                 </button>
@@ -200,6 +254,7 @@ const ManageBranches = () => {
 
           </div>
         </div>
+        
       )}
 
     </div>

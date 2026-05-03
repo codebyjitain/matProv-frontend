@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchLinks, addLink, deleteLink } from "../../features/link/linkSlice";
+import {
+  fetchLinks,
+  addLink,
+  deleteLink,
+  updateLink,
+} from "../../features/link/linkSlice";
 import { fetchBranches } from "../../features/branch/branchSlice";
 import { fetchSubjects } from "../../features/subject/subjectSlice";
 import {
@@ -13,7 +18,11 @@ import {
   Globe,
   BookMarked,
   ExternalLink,
+  Pencil,
+  ArrowLeft,
 } from "lucide-react";
+import {useNavigate} from 'react-router-dom'
+import { scrollToTop } from "../../services/scroll";
 
 const categories = ["youtube", "website", "docs"];
 
@@ -49,6 +58,7 @@ const ManageLinks = () => {
   const { links, loading } = useSelector((state) => state.link);
   const { branches } = useSelector((state) => state.branch);
   const { subjects } = useSelector((state) => state.subject);
+  const navigate = useNavigate()
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
@@ -61,6 +71,7 @@ const ManageLinks = () => {
   });
   const [submitting, setSubmitting] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
+  const [editingId, setEditingId] = useState(null);
   const [filterCategory, setFilterCategory] = useState("");
   const [filterBranch, setFilterBranch] = useState("");
   const [filterSubject, setFilterSubject] = useState("");
@@ -87,12 +98,14 @@ const ManageLinks = () => {
       branchId: "",
       subjectId: "",
     });
+    setEditingId(null);
     setShowForm(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
+
     const payload = {
       title: form.title,
       url: form.url,
@@ -101,8 +114,15 @@ const ManageLinks = () => {
       branchId: form.branchId || null,
       subjectId: form.subjectId || null,
     };
-    await dispatch(addLink(payload));
+
+    if (editingId) {
+      await dispatch(updateLink({ id: editingId, data: payload }));
+    } else {
+      await dispatch(addLink(payload));
+    }
+
     resetForm();
+    setEditingId(null);
     setSubmitting(false);
   };
 
@@ -163,7 +183,15 @@ const ManageLinks = () => {
           </button>
         </div>
       </div>
-
+      <div className="px-5 md:px-10 lg:px-16 pt-6">
+        <button onClick={()=> {
+          navigate('/admin')
+          scrollToTop()
+        }} className="flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors mb-2">
+          <ArrowLeft size={15} />
+          Back
+        </button>
+      </div>
       <div className="px-8 py-8 max-w-5xl">
         {/* Stats */}
         <div className="grid grid-cols-4 gap-4 mb-8">
@@ -199,7 +227,7 @@ const ManageLinks = () => {
 
         {/* Filters */}
         <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm mb-6 flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[120px]">
+          <div className="flex-1 min-w-30">
             <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">
               Category
             </label>
@@ -216,7 +244,7 @@ const ManageLinks = () => {
               ))}
             </select>
           </div>
-          <div className="flex-1 min-w-[120px]">
+          <div className="flex-1 min-w-30">
             <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">
               Branch
             </label>
@@ -322,17 +350,36 @@ const ManageLinks = () => {
                         </a>
                       </div>
                     </div>
-                    <button
-                      onClick={() => handleDelete(link._id)}
-                      disabled={deleteId === link._id}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-300 hover:bg-red-50 hover:text-red-500 transition-all disabled:opacity-50 shrink-0"
-                    >
-                      {deleteId === link._id ? (
-                        <Loader2 size={14} className="animate-spin" />
-                      ) : (
-                        <Trash2 size={14} />
-                      )}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => {
+                          setEditingId(link._id);
+                          setForm({
+                            title: link.title,
+                            url: link.url,
+                            description: link.description || "",
+                            category: link.category,
+                            branchId: link.branchId?._id || "",
+                            subjectId: link.subjectId?._id || "",
+                          });
+                          setShowForm(true);
+                        }}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-300 hover:bg-blue-50 hover:text-blue-500 transition-all"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(link._id)}
+                        disabled={deleteId === link._id}
+                        className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-300 hover:bg-red-50 hover:text-red-500 transition-all disabled:opacity-50 shrink-0"
+                      >
+                        {deleteId === link._id ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <Trash2 size={14} />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   {link.description && (
@@ -373,7 +420,7 @@ const ManageLinks = () => {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h2 className="text-lg font-bold text-gray-900">
-                  Add Important Link
+                  {editingId ? "Edit Link" : "Add Important Link"}
                 </h2>
                 <p className="text-gray-400 text-sm mt-0.5">
                   Students ke liye useful link add karo

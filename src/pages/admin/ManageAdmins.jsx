@@ -4,8 +4,11 @@ import { fetchAdmins, addAdmin, toggleAdmin, removeAdmin } from '../../features/
 import {
   Users, Plus, Trash2, X, Loader2,
   ShieldCheck, Shield, ToggleLeft, ToggleRight,
-  AlertCircle, Eye, EyeOff
+  AlertCircle, Eye, EyeOff,
+  ArrowLeft
 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { scrollToTop } from '../../services/scroll'
 
 const roleConfig = {
   super_admin: {
@@ -30,6 +33,7 @@ const ManageAdmins = () => {
   const dispatch = useDispatch()
   const { admins, loading } = useSelector(state => state.admin)
   const { admin: currentAdmin } = useSelector(state => state.auth)
+  const navigate = useNavigate();
 
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'editor' })
@@ -93,6 +97,16 @@ const ManageAdmins = () => {
             Add Admin
           </button>
         </div>
+      </div>
+
+      <div className="px-5 md:px-10 lg:px-16 pt-6">
+        <button onClick={()=> {
+          navigate('/admin')
+          scrollToTop()
+        }} className="flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors mb-2">
+          <ArrowLeft size={15} />
+          Back
+        </button>
       </div>
 
       <div className="px-8 py-8 max-w-5xl">
